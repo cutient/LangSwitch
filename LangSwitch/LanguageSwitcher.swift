@@ -13,39 +13,73 @@ import os
 @MainActor
 final class LanguageSwitcher {
     private var detector = FnTapDetector()
-    private var monitor: Any?
+    private var globalMonitor: Any?
+    private var localMonitor: Any?
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.bittywaves.LangSwitch",
         category: "LanguageSwitcher"
     )
 
-    init() {
-        monitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            guard let self else { return }
-            if self.detector.shouldSwitch(keyCode: event.keyCode, flags: event.modifierFlags,
-                                          timestamp: event.timestamp) {
-                self.switchKeyboardLanguage()
+    func startMonitoring() {
+        if globalMonitor == nil {
+            globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+                self?.handle(event)
+            }
+            if globalMonitor == nil {
+                logger.error("Could not monitor modifier changes in other apps.")
+            }
+        }
+
+        // The global monitor excludes events delivered to LangSwitch itself.
+        if localMonitor == nil {
+            localMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+                self?.handle(event)
+                return event
+            }
+            if localMonitor == nil {
+                logger.error("Could not monitor modifier changes inside LangSwitch.")
             }
         }
     }
 
+    func stopMonitoring() {
+        if let globalMonitor {
+            NSEvent.removeMonitor(globalMonitor)
+        }
+        if let localMonitor {
+            NSEvent.removeMonitor(localMonitor)
+        }
+        globalMonitor = nil
+        localMonitor = nil
+        detector = FnTapDetector()
+    }
+
+    private func handle(_ event: NSEvent) {
+        if detector.shouldSwitch(
+            keyCode: event.keyCode,
+            flags: event.modifierFlags,
+            timestamp: event.timestamp
+        ) {
+            switchKeyboardLanguage()
+        }
+    }
+
     private func switchKeyboardLanguage() {
-        guard let currentSource = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else {
-            logger.error("Failed to read the current keyboard input source.")
-            return
-        }
-
-        let sources = inputSources()
-        guard !sources.isEmpty,
-              let currentIndex = sources.firstIndex(where: { $0 == currentSource }) else {
-            logger.error("Failed to locate the current keyboard input source.")
-            return
-        }
-
-        let nextSource = sources[(currentIndex + 1) % sources.count]
-        let status = TISSelectInputSource(nextSource)
-        if status != noErr {
-            logger.error("Failed to select keyboard input source (OSStatus \(status)).")
+        do {
+            try InputSourceCycle.advance(
+                through: inputSources(),
+                current: TISCopyCurrentKeyboardInputSource()?.takeRetainedValue(),
+                select: { TISSelectInputSource($0) }
+            )
+        } catch {
+            switch error {
+            case .noSources:
+                logger.error("No selectable keyboard input sources found.")
+            case .currentSourceMissing:
+                logger.error("Failed to locate the current keyboard input source.")
+            case .selectionFailed(let status):
+                logger.error("Failed to select keyboard input source (OSStatus \(status)).")
+            }
         }
     }
 

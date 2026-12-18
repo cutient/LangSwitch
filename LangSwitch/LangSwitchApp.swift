@@ -29,10 +29,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var launchAtLoginItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        switcher.startMonitoring()
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "globe", accessibilityDescription: "LangSwitch")
         item.menu = makeMenu()
         statusItem = item
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        switcher.stopMonitoring()
     }
 
     private func makeMenu() -> NSMenu {
@@ -78,27 +83,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleLaunchAtLogin() {
         do {
-            switch loginService.status {
-            case .enabled:
-                try loginService.unregister()
-            case .requiresApproval:
-                SMAppService.openSystemSettingsLoginItems()
-            case .notRegistered:
-                try loginService.register()
-                if loginService.status == .requiresApproval {
-                    SMAppService.openSystemSettingsLoginItems()
-                }
-            case .notFound:
-                showLoginError("macOS could not find the login item for LangSwitch.")
-            @unknown default:
-                showLoginError("macOS reported an unknown login item status.")
-            }
+            try LoginItem.toggle(
+                status: { loginService.status },
+                register: { try loginService.register() },
+                unregister: { try loginService.unregister() },
+                openSettings: { SMAppService.openSystemSettingsLoginItems() }
+            )
         } catch {
-            if loginService.status == .requiresApproval {
-                SMAppService.openSystemSettingsLoginItems()
-            } else {
-                showLoginError(error.localizedDescription)
-            }
+            showLoginError(error.localizedDescription)
         }
     }
 
