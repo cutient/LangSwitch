@@ -41,6 +41,15 @@ if [[ "$(lipo -archs "$bundle/Contents/MacOS/LangSwitch")" != arm64 ]]; then
     exit 1
 fi
 
+# Inspect the extracted bundle, including binary symbol tables.
+if LC_ALL=C grep -ralF -e '/Users/' -e '/tmp/LangSwitch.' -e "$PWD/" -e "$stage/" "$bundle"; then
+    echo "Local build paths found in the release bundle." >&2
+    exit 1
+else
+    # grep returns 1 for no matches. Treat read errors as a failed check.
+    [[ $? -eq 1 ]] || { echo "Could not scan release files." >&2; exit 1; }
+fi
+
 cd "$stage"
 shasum -a 256 "$zip" > "$zip.sha256"
 cp "$zip" "$zip.sha256" "$output/"

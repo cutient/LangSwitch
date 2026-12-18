@@ -4,7 +4,7 @@
 
 Tap **Fn/🌐** to cycle through keyboard input sources without the system switcher popup. LangSwitch runs in the menu bar and observes modifier changes without recording typed characters.
 
-**[Download LangSwitch 1.5.1 for Apple Silicon](https://github.com/cutient/LangSwitch/releases/download/v1.5.1/LangSwitch-1.5.1-arm64.zip)** · [First launch](#first-launch-without-apple-notarization) · [Keyboard setup](#first-run-setup)
+**[Download LangSwitch 1.5.2 for Apple Silicon](https://github.com/cutient/LangSwitch/releases/download/v1.5.2/LangSwitch-1.5.2-arm64.zip)** · [First launch](#first-launch-without-apple-notarization) · [Keyboard setup](#first-run-setup)
 
 ![langswitch-example](https://github.com/Nikeev/LangSwitch/assets/1555773/2850313a-f70d-4f76-b629-3d5798754f86)
 
@@ -14,10 +14,10 @@ Tap **Fn/🌐** to cycle through keyboard input sources without the system switc
 
 [Latest release](https://github.com/cutient/LangSwitch/releases/latest) · [All releases](https://github.com/cutient/LangSwitch/releases)
 
-1. Save the ZIP above and its [SHA-256 checksum](https://github.com/cutient/LangSwitch/releases/download/v1.5.1/LangSwitch-1.5.1-arm64.zip.sha256) in the same folder. To verify the download, open Terminal in that folder and run the following command. If the check fails, discard the ZIP.
+1. Save the ZIP above and its [SHA-256 checksum](https://github.com/cutient/LangSwitch/releases/download/v1.5.2/LangSwitch-1.5.2-arm64.zip.sha256) in the same folder. To verify the download, open Terminal in that folder and run the following command. If the check fails, discard the ZIP.
 
    ```bash
-   shasum -a 256 -c LangSwitch-1.5.1-arm64.zip.sha256
+   shasum -a 256 -c LangSwitch-1.5.2-arm64.zip.sha256
    ```
 
 2. Double-click the ZIP in Finder and drag **LangSwitch.app** into **Applications**.
@@ -72,7 +72,11 @@ On Apple Silicon, use a native terminal and run:
 ./scripts/release.sh
 ```
 
-The script runs the tests, builds Release for arm64, signs it ad hoc with App Sandbox and Hardened Runtime, then extracts the ZIP and checks its signature, entitlements, architecture and bundled MIT license. It needs no Apple development team. The ZIP and SHA-256 file are written to `build/release/`. Follow the [installation instructions](#download-and-install) to run the packaged app.
+The script runs the tests and builds an arm64-only release. Starting with **1.5.2**, Xcode strips debug symbols before signing so the executable no longer includes local source and temporary build paths. Debug builds retain their symbols.
+
+The script signs the app ad hoc with App Sandbox and Hardened Runtime. It unpacks the ZIP, verifies the signature, entitlements, architecture and MIT license, and checks the extracted files for local user and build paths. If a check fails, the script stops before copying the release files to `build/release/`.
+
+No Apple development team is required. Follow the [installation instructions](#download-and-install) using the ZIP and SHA-256 file in `build/release/`.
 
 ### Develop and test
 
