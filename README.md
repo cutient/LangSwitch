@@ -23,13 +23,26 @@ The command-line examples below use the Xcode toolchain (`xcodebuild`), which sh
 
 ---
 
-## Install (prebuilt)
+## Download and install
 
-1. Download the latest `LangSwitch.app` (or `.dmg`) from the [Releases](https://github.com/Nikeev/LangSwitch/releases) page.
-2. Move it to `/Applications`.
-3. Launch it, then complete the [first-run setup](#first-run-setup) below.
+**Apple Silicon (arm64) · macOS 14 Sonoma or later**
 
-Because the app is not distributed through the App Store, the first launch may be blocked by Gatekeeper. If so, right‑click the app → **Open**, or allow it in **System Settings → Privacy & Security**.
+[Latest release](https://github.com/cutient/LangSwitch/releases/latest) · [All releases](https://github.com/cutient/LangSwitch/releases)
+
+1. Download [LangSwitch 1.5.0 for Apple Silicon](https://github.com/cutient/LangSwitch/releases/download/v1.5.0/LangSwitch-1.5.0-arm64.zip). To check the download, save the [SHA-256 checksum](https://github.com/cutient/LangSwitch/releases/download/v1.5.0/LangSwitch-1.5.0-arm64.zip.sha256) in the same folder as the ZIP. In Terminal, run `shasum -a 256 -c LangSwitch-1.5.0-arm64.zip.sha256` from that folder. If the check fails, discard the ZIP.
+2. Double-click the ZIP in Finder and drag **LangSwitch.app** into **Applications**.
+3. Open **LangSwitch** from **Applications**. If the 🌐 icon appears in the menu bar, continue to [keyboard setup](#first-run-setup).
+
+### First launch without Apple notarization
+
+This build is ad-hoc signed and has not been notarized by Apple. If macOS says it cannot verify the developer or check the app for malicious software, proceed only if you trust the download and are confident it has not been altered.
+
+1. Dismiss the warning, then open **System Settings → Privacy & Security**.
+2. Scroll down to **Security** and click **Open Anyway** next to the message about LangSwitch.
+3. Authenticate if prompted and confirm **Open**. macOS remembers this exception for the app.
+4. Look for 🌐 in the menu bar and [configure the Fn key](#first-run-setup). LangSwitch has no Dock icon or main window.
+
+If macOS reports that the app is damaged or will harm your Mac, stop and discard the download. See [Apple’s guide to safely opening apps](https://support.apple.com/en-us/102445).
 
 ---
 
@@ -74,7 +87,7 @@ Launch it with:
 open build/Build/Products/Release/LangSwitch.app
 ```
 
-> **Note:** an ad‑hoc–signed build only runs on the machine that built it. To distribute the app to other Macs you need to sign it with a **Developer ID** certificate and **notarize** it with Apple.
+> Ad-hoc signing does not verify the developer’s identity. For downloaded builds, see [first launch without Apple notarization](#first-launch-without-apple-notarization).
 
 ### Running the tests
 
